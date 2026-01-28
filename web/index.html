@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TopRank - Amazon Marketplace Analysis</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>TopRank</h1>
+      <p class="subtitle">Amazon Marketplace Analysis Pipeline</p>
+    </header>
+
+    <main>
+      <section class="input-section">
+        <form id="analysis-form">
+          <div class="input-group">
+            <label for="domain">Brand Domain</label>
+            <input
+              type="text"
+              id="domain"
+              name="domain"
+              placeholder="e.g., patagonia.com"
+              required
+            >
+          </div>
+          <button type="submit" id="submit-btn">
+            Analyze Brand
+          </button>
+        </form>
+      </section>
+
+      <!-- Loading Section -->
+      <section id="loading-section" class="loading-section hidden">
+        <div class="loading-content">
+          <div class="spinner"></div>
+          <div class="steps">
+            <div class="step" data-step="extract">
+              <div class="step-icon">1</div>
+              <span>Data Extraction</span>
+            </div>
+            <div class="step" data-step="analyze">
+              <div class="step-icon">2</div>
+              <span>AI Analysis</span>
+            </div>
+            <div class="step" data-step="report">
+              <div class="step-icon">3</div>
+              <span>Report Generation</span>
+            </div>
+          </div>
+          <p class="loading-message" id="loading-message">Initializing...</p>
+        </div>
+      </section>
+
+      <section id="error-section" class="error-section hidden">
+        <div class="error-content">
+          <strong>Error:</strong>
+          <span id="error-message"></span>
+        </div>
+      </section>
+
+      <section id="results-section" class="results-section hidden">
+        <!-- Extraction Results -->
+        <div class="card">
+          <h2>Brand Overview</h2>
+          <div class="overview-grid" id="overview-grid"></div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="card">
+          <h2>Top Products</h2>
+          <div class="table-wrapper">
+            <table id="products-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Product</th>
+                  <th>Price</th>
+                  <th>Rating</th>
+                  <th>Reviews</th>
+                  <th>Link</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Analysis Results -->
+        <div class="card card-blue">
+          <h2>Competitive Positioning</h2>
+          <p id="positioning"></p>
+        </div>
+
+        <div class="card-grid">
+          <div class="card card-green">
+            <h2>Opportunities</h2>
+            <ul id="opportunities"></ul>
+          </div>
+
+          <div class="card card-purple">
+            <h2>Recommendations</h2>
+            <ul id="recommendations"></ul>
+          </div>
+        </div>
+
+        <div class="card card-orange">
+          <h2>Category Trends</h2>
+          <p id="trends"></p>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="card" id="comparison-card" style="display: none;">
+          <h2>Competitive Comparison</h2>
+          <div class="table-wrapper">
+            <table id="comparison-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>TopRank Assessment Pipeline</p>
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
