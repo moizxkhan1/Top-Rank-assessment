@@ -1,9 +1,13 @@
 from typing import Any, Dict, List, Optional
 
 from ..clients.rapidapi_client import search_products as rapid_search
+from ..clients.serpapi_client import get_product as serp_get_product
 from ..clients.serpapi_client import search_products as serp_search
 from ..models import ExtractionResult, Product
 from ..utils.domain import brand_from_domain, normalize_domain
+
+# Number of products to verify via product details API
+BRAND_VERIFY_COUNT = 3
 
 
 def _safe_int(value: Any) -> Optional[int]:
@@ -67,6 +71,65 @@ def _safe_float(value: Any) -> Optional[float]:
         return None
 
 
+def _clean_brand_string(raw_brand: str) -> str:
+    """Clean up brand string from API response."""
+    if not raw_brand:
+        return ""
+    # Remove common prefixes/suffixes
+    cleaned = raw_brand.lower()
+    cleaned = cleaned.replace("visit the", "").replace("store", "")
+    cleaned = cleaned.replace("brand:", "").strip()
+    return cleaned
+
+
+def _brand_matches(brand: str, product_brand: str) -> bool:
+    """Check if the product brand matches the search brand."""
+    if not product_brand:
+        return False
+
+    brand_lower = brand.lower()
+    product_brand_clean = _clean_brand_string(product_brand)
+    brand_no_spaces = brand_lower.replace(" ", "")
+    product_no_spaces = product_brand_clean.replace(" ", "")
+
+    return (
+        brand_lower in product_brand_clean
+        or product_brand_clean in brand_lower
+        or brand_no_spaces in product_no_spaces
+        or product_no_spaces in brand_no_spaces
+    )
+
+
+def _get_verified_asins(products: List[Product], brand: str) -> set:
+    """Verify brand ownership for top N products, return set of verified ASINs."""
+    verified_asins = set()
+
+    for product in products[:BRAND_VERIFY_COUNT]:
+        if not product.asin:
+            continue
+
+        try:
+            details = serp_get_product(product.asin)
+
+            # Try product_results.brand first (SerpAPI structure)
+            product_results = details.get("product_results", {})
+            product_brand = product_results.get("brand", "")
+
+            # Fallback to product_details.manufacturer
+            if not product_brand:
+                product_details = details.get("product_details", {})
+                product_brand = product_details.get("manufacturer", "")
+
+            if _brand_matches(brand, product_brand):
+                verified_asins.add(product.asin)
+        except Exception:
+            # If product details fetch fails, fall back to title matching
+            if product.title and brand.lower() in product.title.lower():
+                verified_asins.add(product.asin)
+
+    return verified_asins
+
+
 def extract_brand_data(domain: str) -> ExtractionResult:
     normalized_domain = normalize_domain(domain)
     brand = brand_from_domain(normalized_domain)
@@ -91,8 +154,19 @@ def extract_brand_data(domain: str) -> ExtractionResult:
             raise RuntimeError(f"RapidAPI error: {status}")
         products = _normalize_rapid_products(data)
 
-    # Handle no Amazon presence gracefully instead of raising
-    if not products:
+    # Verify brand ownership via product details API (top 3 products)
+    verified_asins = _get_verified_asins(products, brand)
+
+    # Mark products as verified and keep all 5
+    for product in products:
+        product.verified = product.asin in verified_asins
+
+    # Determine Amazon presence based on verified count
+    verified_count = len(verified_asins)
+    has_presence = verified_count > 0
+
+    # Handle no Amazon presence
+    if not has_presence:
         return ExtractionResult(
             brand_domain=normalized_domain,
             brand_name=brand,
@@ -104,12 +178,6 @@ def extract_brand_data(domain: str) -> ExtractionResult:
             source=source,
         )
 
-    total_results = _safe_int(data.get("search_information", {}).get("total_results"))
-    if total_results is None:
-        total_results = _safe_int(data.get("data", {}).get("total_products"))
-    if total_results is None:
-        total_results = len(products)
-
     primary_category = data.get("search_information", {}).get("store")
     if not primary_category:
         primary_category = data.get("data", {}).get("category") or "unknown"
@@ -117,10 +185,10 @@ def extract_brand_data(domain: str) -> ExtractionResult:
     return ExtractionResult(
         brand_domain=normalized_domain,
         brand_name=brand,
-        amazon_presence=len(products) > 0,
-        confidence=_confidence_from_count(len(products)),
+        amazon_presence=True,
+        confidence=_confidence_from_count(verified_count),
         primary_category=primary_category,
-        estimated_product_count=total_results,
-        top_products=products,
+        estimated_product_count=verified_count,
+        top_products=products,  # Return all products, verified flag indicates ownership
         source=source,
     )

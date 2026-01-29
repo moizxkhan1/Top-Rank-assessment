@@ -12,6 +12,7 @@ class Product(BaseModel):
     reviews: Optional[int] = None
     link: Optional[str] = None
     position: Optional[int] = None
+    verified: bool = False  # True if confirmed to belong to the brand
 
 
 class ExtractionResult(BaseModel):

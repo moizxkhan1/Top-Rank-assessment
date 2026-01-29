@@ -27,6 +27,14 @@ form.addEventListener('submit', async (e) => {
   await runAnalysis(domain);
 });
 
+// Example brand buttons
+document.querySelectorAll('.example-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    domainInput.value = btn.dataset.domain;
+    domainInput.focus();
+  });
+});
+
 async function runAnalysis(domain) {
   setLoading(true);
   hideError();
@@ -94,6 +102,13 @@ function renderResults(data) {
   // Overview
   renderOverview(extraction);
 
+  // Check for no Amazon presence
+  if (!extraction.amazon_presence) {
+    renderNoPresence(extraction);
+    resultsSection.classList.remove('hidden');
+    return;
+  }
+
   // Products table (show all, not just 5)
   renderProducts(extraction.top_products);
 
@@ -106,7 +121,28 @@ function renderResults(data) {
   // Comparison table
   renderComparisonTable(analysis.comparison_table);
 
+  // Show all sections
+  document.getElementById('products-card').style.display = 'block';
+  document.getElementById('positioning-card').style.display = 'block';
+  document.getElementById('analysis-cards').style.display = 'grid';
+  document.getElementById('trends-card').style.display = 'block';
+  document.getElementById('no-presence-card').style.display = 'none';
+
   resultsSection.classList.remove('hidden');
+}
+
+function renderNoPresence(extraction) {
+  // Hide analysis sections
+  document.getElementById('products-card').style.display = 'none';
+  document.getElementById('positioning-card').style.display = 'none';
+  document.getElementById('analysis-cards').style.display = 'none';
+  document.getElementById('trends-card').style.display = 'none';
+  document.getElementById('comparison-card').style.display = 'none';
+
+  // Show no presence message
+  const noPresenceCard = document.getElementById('no-presence-card');
+  noPresenceCard.style.display = 'block';
+  document.getElementById('no-presence-brand').textContent = extraction.brand_name;
 }
 
 function renderOverview(extraction) {
@@ -117,7 +153,7 @@ function renderOverview(extraction) {
     { label: 'Amazon Presence', value: extraction.amazon_presence ? 'Yes' : 'No', positive: extraction.amazon_presence },
     { label: 'Confidence', value: extraction.confidence },
     { label: 'Category', value: extraction.primary_category || 'N/A' },
-    { label: 'Products Found', value: extraction.estimated_product_count || 0 },
+    { label: 'Verified Products', value: extraction.estimated_product_count || 0 },
     { label: 'Data Source', value: extraction.source }
   ];
 
@@ -135,7 +171,7 @@ function renderProducts(products) {
   const tbody = document.querySelector('#products-table tbody');
 
   if (!products || products.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No products found</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No products found</td></tr>';
     return;
   }
 
@@ -144,13 +180,17 @@ function renderProducts(products) {
     <path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z" clip-rule="evenodd" />
   </svg>`;
 
+  const verifiedBadge = `<span class="badge verified">Yes</span>`;
+  const unverifiedBadge = `<span class="badge unverified">No</span>`;
+
   tbody.innerHTML = products.map((p, i) => `
-    <tr>
+    <tr class="${p.verified ? 'verified-row' : ''}">
       <td>${i + 1}</td>
       <td>${truncate(p.title || '-', 60)}</td>
       <td>${formatPrice(p.price)}</td>
       <td>${p.rating ? `${p.rating} / 5` : '-'}</td>
       <td>${p.reviews ? p.reviews.toLocaleString() : '-'}</td>
+      <td>${p.verified ? verifiedBadge : unverifiedBadge}</td>
       <td>${p.link ? `<a href="${p.link}" target="_blank" rel="noopener">${linkIcon} View</a>` : '-'}</td>
     </tr>
   `).join('');

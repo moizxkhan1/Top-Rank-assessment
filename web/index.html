@@ -26,6 +26,13 @@
               required
             >
           </div>
+          <div class="example-brands">
+            <span>Try:</span>
+            <button type="button" class="example-btn" data-domain="patagonia.com">Patagonia</button>
+            <button type="button" class="example-btn" data-domain="hydroflask.com">Hydro Flask</button>
+            <button type="button" class="example-btn" data-domain="yeti.com">Yeti</button>
+            <button type="button" class="example-btn" data-domain="delrealfoods.com">Del Real Foods</button>
+          </div>
           <button type="submit" id="submit-btn">
             Analyze Brand
           </button>
@@ -68,8 +75,22 @@
           <div class="overview-grid" id="overview-grid"></div>
         </div>
 
+        <!-- No Presence Card -->
+        <div class="card card-warning" id="no-presence-card" style="display: none;">
+          <h2>No Amazon Presence</h2>
+          <p><strong id="no-presence-brand"></strong> does not appear to have products listed on Amazon.</p>
+          <div class="next-steps">
+            <h3>Next Steps</h3>
+            <ul>
+              <li>Consider establishing an Amazon presence to reach more customers</li>
+              <li>Research competitor products in your category on Amazon</li>
+              <li>Evaluate Amazon FBA vs FBM fulfillment options</li>
+            </ul>
+          </div>
+        </div>
+
         <!-- Products Table -->
-        <div class="card">
+        <div class="card" id="products-card">
           <h2>Top Products</h2>
           <div class="table-wrapper">
             <table id="products-table">
@@ -80,6 +101,7 @@
                   <th>Price</th>
                   <th>Rating</th>
                   <th>Reviews</th>
+                  <th>Verified</th>
                   <th>Link</th>
                 </tr>
               </thead>
@@ -89,12 +111,12 @@
         </div>
 
         <!-- Analysis Results -->
-        <div class="card card-blue">
+        <div class="card card-blue" id="positioning-card">
           <h2>Competitive Positioning</h2>
           <p id="positioning"></p>
         </div>
 
-        <div class="card-grid">
+        <div class="card-grid" id="analysis-cards">
           <div class="card card-green">
             <h2>Opportunities</h2>
             <ul id="opportunities"></ul>
@@ -106,7 +128,7 @@
           </div>
         </div>
 
-        <div class="card card-orange">
+        <div class="card card-orange" id="trends-card">
           <h2>Category Trends</h2>
           <p id="trends"></p>
         </div>
